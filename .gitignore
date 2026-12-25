@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+publish/
+*.bak-*
+artifacts/
+/native/vcam/dist/
+/target/

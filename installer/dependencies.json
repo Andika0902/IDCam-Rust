@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "note": "Semua unduhan diverifikasi SHA-256 sebelum dipakai. IDCam tidak membundel scrcpy.exe: arsitektur IDCam memakai scrcpy-server (jar) via adb miliknya sendiri, tanpa jendela scrcpy (lihat docs/scrcpy-integration.md, keputusan B).",
+  "components": [
+    {
+      "id": "scrcpy-release-win64",
+      "purpose": "Sumber adb.exe + AdbWinApi.dll + AdbWinUsbApi.dll (Android platform-tools yang didistribusikan resmi bersama scrcpy)",
+      "version": "5.0.1",
+      "license": "Apache-2.0 (scrcpy dan adb/AOSP)",
+      "url": "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip",
+      "archiveSha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5",
+      "extract": [
+        { "from": "scrcpy-win64-v5.0.1/adb.exe",           "to": "tools/platform-tools/adb.exe",           "sha256": "b4a6b455702684652cccf7b46258b29e653538904359a58fd4931cf3ef286b3f" },
+        { "from": "scrcpy-win64-v5.0.1/AdbWinApi.dll",     "to": "tools/platform-tools/AdbWinApi.dll",     "sha256": "c1d653030b4bde65d3e07e4d0b0979e17be56df1436cdd15528630f27808050d" },
+        { "from": "scrcpy-win64-v5.0.1/AdbWinUsbApi.dll",  "to": "tools/platform-tools/AdbWinUsbApi.dll",  "sha256": "0710e894d9b40f71a670c13c694079d564c92c1279da382cfe4850983aaebe1b" }
+      ]
+    },
+    {
+      "id": "ffmpeg-lgpl-win64",
+      "purpose": "ffmpeg.exe (decoder H.264) dan ffprobe.exe, build LGPL (bukan GPL) tanpa komponen nonfree",
+      "version": "n8.1 (FFmpeg-Builds win64-lgpl, static)",
+      "license": "LGPL-3.0-or-later",
+      "sourceInfo": "https://github.com/FFmpeg-Builds/FFmpeg-Builds (skrip build) dan https://ffmpeg.org/download.html (kode sumber FFmpeg)",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-8.1.zip",
+      "archiveSha256": "eee5269940101b6f5b8474edc04422d91c0d82511aa74b8980941ae91e029c51",
+      "extract": [
+        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/bin/ffmpeg.exe",  "to": "tools/ffmpeg/ffmpeg.exe",  "sha256": "8965cba9e2bd199234a76853726b962ed74c2d4ff841d7fdceb67ac48b071d0a" },
+        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/bin/ffprobe.exe", "to": "tools/ffmpeg/ffprobe.exe", "sha256": "c0a7af1089cf8efd248973b5c15a5a3521d72e13fe5fa3cb7aa4ffb137cee10c" },
+        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/LICENSE.txt",     "to": "licenses/FFmpeg-LGPL-3.0.txt" }
+      ],
+      "caveat": "Tag rilis 'latest' pada FFmpeg-Builds bersifat bergulir; berkas lama dapat diganti upstream. Hash di atas adalah pin: bila unduhan tidak cocok, build berhenti. Untuk reprodusibilitas jangka panjang, simpan zip ini di artefak internal."
+    },
+    {
+      "id": "scrcpy-server",
+      "purpose": "scrcpy-server v5.0.1 (jar) yang dikirim IDCam ke ponsel; sudah ada di repo dan dicocokkan SHA-256 saat runtime oleh ScrcpyServerFile",
+      "version": "5.0.1",
+      "license": "Apache-2.0",
+      "repoPath": "tools/scrcpy/scrcpy-server-v5.0.1",
+      "sha256": "764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536"
+    }
+  ]
+}
