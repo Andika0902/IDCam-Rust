@@ -38,7 +38,9 @@
 
 ## Quick start
 
-There is no published binary release for this repository yet. To build the desktop app from source, install Rust 1.88 or newer and run:
+Download the latest Windows installer from [IDCam Rust Releases](https://github.com/Andika0902/IDCam-Rust/releases/latest). IDCam also checks GitHub Releases for a newer version when it starts; you can check manually and install it from **Settings → About → Updates**.
+
+To build the desktop app from source, install Rust 1.88 or newer and run:
 
 ```powershell
 cargo build --release -p idcam-desktop

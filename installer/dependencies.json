@@ -22,10 +22,10 @@
       "license": "LGPL-3.0-or-later",
       "sourceInfo": "https://github.com/FFmpeg-Builds/FFmpeg-Builds (skrip build) dan https://ffmpeg.org/download.html (kode sumber FFmpeg)",
       "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-8.1.zip",
-      "archiveSha256": "eee5269940101b6f5b8474edc04422d91c0d82511aa74b8980941ae91e029c51",
+      "archiveSha256": "e472e395760f8e16dda75262bba8182516136c7f14408270f72d07ab6a62cd7a",
       "extract": [
-        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/bin/ffmpeg.exe",  "to": "tools/ffmpeg/ffmpeg.exe",  "sha256": "8965cba9e2bd199234a76853726b962ed74c2d4ff841d7fdceb67ac48b071d0a" },
-        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/bin/ffprobe.exe", "to": "tools/ffmpeg/ffprobe.exe", "sha256": "c0a7af1089cf8efd248973b5c15a5a3521d72e13fe5fa3cb7aa4ffb137cee10c" },
+        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/bin/ffmpeg.exe",  "to": "tools/ffmpeg/ffmpeg.exe",  "sha256": "d37521d85590ec1043954ce7a41f7d99cd2561d9b26c427a58cb32683b8dc8e1" },
+        { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/bin/ffprobe.exe", "to": "tools/ffmpeg/ffprobe.exe", "sha256": "d17ce37d8fd5563f48a7f7af5c121d61e095fcdc3e51a2c938db9a96ef2aec38" },
         { "from": "ffmpeg-n8.1-latest-win64-lgpl-8.1/LICENSE.txt",     "to": "licenses/FFmpeg-LGPL-3.0.txt" }
       ],
       "caveat": "Tag rilis 'latest' pada FFmpeg-Builds bersifat bergulir; berkas lama dapat diganti upstream. Hash di atas adalah pin: bila unduhan tidak cocok, build berhenti. Untuk reprodusibilitas jangka panjang, simpan zip ini di artefak internal."

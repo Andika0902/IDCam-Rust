@@ -628,6 +628,11 @@ impl Desktop {
 
 impl eframe::App for Desktop {
     fn update(&mut self, ctx: &egui::Context, render: &mut eframe::Frame) {
+        if !self.update_check_started {
+            self.update_check_started = true;
+            self.check_for_updates(ctx);
+        }
+        self.poll_update(ctx);
         self.poll_adb_scan();
         self.poll_wifi_action();
         self.poll_camera_start();

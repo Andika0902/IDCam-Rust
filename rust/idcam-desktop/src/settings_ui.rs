@@ -888,6 +888,38 @@ impl Desktop {
                     });
                 });
                 ui.add_space(18.0);
+                section(ui, "Updates");
+                note(ui, &self.update_status);
+                ui.horizontal(|ui| {
+                    let update_busy = self.update_check.is_some() || self.update_download.is_some();
+                    if ui
+                        .add_enabled_ui(!update_busy, |ui| {
+                            secondary_action(ui, "Check for updates")
+                        })
+                        .inner
+                        .clicked()
+                    {
+                        self.check_for_updates(ui.ctx());
+                    }
+                    let mut install_update = false;
+                    if let Some(release) = self.update_release.as_ref() {
+                        if release.installer_url.is_some() && release.installer_sha256.is_some() {
+                            install_update = ui
+                                .add_enabled_ui(!update_busy, |ui| {
+                                    primary_action(ui, "Download and install")
+                                })
+                                .inner
+                                .clicked();
+                        }
+                        if let Some(url) = release.release_url.as_deref() {
+                            ui.hyperlink_to("View release on GitHub", url);
+                        }
+                    }
+                    if install_update {
+                        self.install_update(ui.ctx());
+                    }
+                });
+                ui.add_space(14.0);
                 section(ui, "Core components");
                 status_row(ui, "ADB (Android Debug Bridge)", &self.adb_status);
                 let server =

@@ -59,17 +59,45 @@ if ($isccVersion -match '(?<!\d)(\d+\.\d+(?:\.\d+){0,2})(?!\d)') {
     try { $parsedIsccVersion = [Version]$Matches[1] } catch { $parsedIsccVersion = $null }
 }
 if (-not $parsedIsccVersion -or $parsedIsccVersion -eq [Version]'0.0.0.0') {
-    $versionOutput = (& $iscc --version 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) {
-        throw "Tidak dapat membaca versi Inno Setup dari metadata maupun ISCC.exe --version. Output: $versionOutput"
+    # Current Inno Setup ISCC does not implement --version. Resolve the matching
+    # installation from Windows uninstall metadata before using the legacy fallback.
+    $isccDirectory = [IO.Path]::GetFullPath((Split-Path -Parent $iscc)).TrimEnd('\')
+    $uninstallRoots = @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+    )
+    foreach ($uninstallRoot in $uninstallRoots) {
+        if (-not (Test-Path -LiteralPath $uninstallRoot)) { continue }
+        foreach ($entry in Get-ChildItem -LiteralPath $uninstallRoot -ErrorAction SilentlyContinue) {
+            $installed = Get-ItemProperty -LiteralPath $entry.PSPath -ErrorAction SilentlyContinue
+            if (-not $installed.DisplayName -or $installed.DisplayName -notmatch '^Inno Setup') { continue }
+            if (-not $installed.InstallLocation) { continue }
+            try { $installDirectory = [IO.Path]::GetFullPath($installed.InstallLocation).TrimEnd('\') }
+            catch { continue }
+            if (-not [string]::Equals($installDirectory, $isccDirectory, [StringComparison]::OrdinalIgnoreCase)) { continue }
+            try { $parsedIsccVersion = [Version]$installed.DisplayVersion } catch { $parsedIsccVersion = $null }
+            if ($parsedIsccVersion) {
+                $isccVersion = $parsedIsccVersion.ToString()
+                break
+            }
+        }
+        if ($parsedIsccVersion) { break }
     }
-    if ($versionOutput -match '(?<!\d)(\d+\.\d+(?:\.\d+){0,2})(?!\d)') {
-        try { $parsedIsccVersion = [Version]$Matches[1] } catch { $parsedIsccVersion = $null }
-    }
+
     if (-not $parsedIsccVersion) {
-        throw "Versi Inno Setup tidak dapat dikenali. Metadata: '$isccVersion'; output --version: '$versionOutput'."
+        $versionOutput = (& $iscc --version 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) {
+            throw "Tidak dapat membaca versi Inno Setup dari metadata, registry, maupun ISCC.exe --version. Output: $versionOutput"
+        }
+        if ($versionOutput -match '(?<!\d)(\d+\.\d+(?:\.\d+){0,2})(?!\d)') {
+            try { $parsedIsccVersion = [Version]$Matches[1] } catch { $parsedIsccVersion = $null }
+        }
+        if (-not $parsedIsccVersion) {
+            throw "Versi Inno Setup tidak dapat dikenali. Metadata: '$isccVersion'; output --version: '$versionOutput'."
+        }
+        $isccVersion = $parsedIsccVersion.ToString()
     }
-    $isccVersion = $parsedIsccVersion.ToString()
 } else {
     $isccVersion = $parsedIsccVersion.ToString()
 }
@@ -79,16 +107,20 @@ if ($parsedIsccVersion -lt [Version]'6.5.0') {
 }
 Write-Host "Inno Setup: $iscc ($isccVersion)" -ForegroundColor DarkGray
 
-# Tes policy installer/uninstaller tidak menyentuh Registry atau service sungguhan.
-Write-Host "`n=== 0/5 TES POLICY INSTALLER ===" -ForegroundColor Cyan
-foreach ($testName in 'Test-UninstallPolicy.ps1', 'Test-Installer.ps1', 'Test-VcamScripts.ps1') {
-    $testPath = Join-Path $root "scripts\tests\$testName"
-    $testProcess = Start-Process -FilePath (Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe') `
-        -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"' + $testPath + '"')) `
-        -Wait -PassThru
-    if ($testProcess.ExitCode -ne 0) { throw "Tes $testName gagal (exit $($testProcess.ExitCode)). Build installer dihentikan." }
+if (-not $SkipTests) {
+    # Tes policy installer/uninstaller tidak menyentuh Registry atau service sungguhan.
+    Write-Host "`n=== 0/5 TES POLICY INSTALLER ===" -ForegroundColor Cyan
+    foreach ($testName in 'Test-UninstallPolicy.ps1', 'Test-Installer.ps1', 'Test-VcamScripts.ps1') {
+        $testPath = Join-Path $root "scripts\tests\$testName"
+        $testProcess = Start-Process -FilePath (Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe') `
+            -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"' + $testPath + '"')) `
+            -Wait -PassThru
+        if ($testProcess.ExitCode -ne 0) { throw "Tes $testName gagal (exit $($testProcess.ExitCode)). Build installer dihentikan." }
+    }
+    Write-Host 'Tes policy installer lulus.' -ForegroundColor Green
+} else {
+    Write-Warning 'Tes policy installer dilewati atas permintaan -SkipTests.'
 }
-Write-Host 'Tes policy installer lulus.' -ForegroundColor Green
 
 $metadataJson = & cargo metadata --manifest-path (Join-Path $root 'Cargo.toml') --no-deps --format-version 1
 if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata gagal dibaca.' }

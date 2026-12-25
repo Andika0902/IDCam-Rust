@@ -1,6 +1,6 @@
 [package]
 name = "idcam-desktop"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "MIT"
 build = "build.rs"
@@ -11,6 +11,8 @@ idcam-core = { path = "../idcam-core" }
 idcam-streaming = { path = "../idcam-streaming" }
 idcam-vcam = { path = "../idcam-vcam" }
 serde_json = "1"
+semver = "1"
+sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png"] }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"

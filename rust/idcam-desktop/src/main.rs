@@ -20,6 +20,7 @@ mod preview_texture;
 mod session;
 mod settings_ui;
 mod ui;
+mod updater;
 use session::{CameraStartOptions, Session, Transform};
 
 #[derive(Clone, Copy)]
@@ -69,6 +70,11 @@ struct Desktop {
     wifi_pair_code: String,
     wifi_status: String,
     wifi_action: Option<WifiActionJob>,
+    update_check_started: bool,
+    update_check: Option<Receiver<Result<Option<updater::ReleaseInfo>, String>>>,
+    update_download: Option<Receiver<Result<PathBuf, String>>>,
+    update_release: Option<updater::ReleaseInfo>,
+    update_status: String,
 }
 
 struct CameraStartJob {
@@ -139,6 +145,11 @@ impl Default for Desktop {
             wifi_pair_code: String::new(),
             wifi_status: "Not connected".into(),
             wifi_action: None,
+            update_check_started: false,
+            update_check: None,
+            update_download: None,
+            update_release: None,
+            update_status: "Update check has not run yet.".into(),
         }
     }
 }
@@ -161,6 +172,93 @@ fn bundled_ffmpeg() -> String {
 }
 
 impl Desktop {
+    pub(crate) fn check_for_updates(&mut self, ctx: &egui::Context) {
+        if self.update_check.is_some() || self.update_download.is_some() {
+            return;
+        }
+        self.update_release = None;
+        self.update_status = "Checking GitHub for the latest IDCam Rust release…".into();
+        let (sender, receiver) = mpsc::channel();
+        self.update_check = Some(receiver);
+        let repaint = ctx.clone();
+        thread::spawn(move || {
+            let result = updater::check_latest(env!("CARGO_PKG_VERSION"));
+            let _ = sender.send(result);
+            repaint.request_repaint();
+        });
+    }
+
+    pub(crate) fn install_update(&mut self, ctx: &egui::Context) {
+        if self.update_download.is_some() {
+            return;
+        }
+        let Some(release) = self.update_release.clone() else {
+            return;
+        };
+        if release.installer_url.is_none() || release.installer_sha256.is_none() {
+            self.update_status =
+                "This release does not have a verifiable Windows installer.".into();
+            return;
+        }
+        self.update_status = format!("Downloading IDCam {}…", release.tag_name);
+        let (sender, receiver) = mpsc::channel();
+        self.update_download = Some(receiver);
+        let repaint = ctx.clone();
+        thread::spawn(move || {
+            let result = updater::download_and_verify(&release);
+            let _ = sender.send(result);
+            repaint.request_repaint();
+        });
+    }
+
+    pub(crate) fn poll_update(&mut self, ctx: &egui::Context) {
+        if let Some(receiver) = self.update_check.take() {
+            match receiver.try_recv() {
+                Ok(result) => match result {
+                    Ok(Some(release)) => {
+                        self.update_status = format!("Version {} is available.", release.tag_name);
+                        self.update_release = Some(release);
+                    }
+                    Ok(None) => {
+                        self.update_status = "IDCam is up to date.".into();
+                        self.update_release = None;
+                    }
+                    Err(error) => {
+                        self.update_status = format!("Could not check for updates: {error}");
+                        self.update_release = None;
+                    }
+                },
+                Err(TryRecvError::Disconnected) => {
+                    self.update_status = "Update check stopped unexpectedly.".into();
+                }
+                Err(TryRecvError::Empty) => self.update_check = Some(receiver),
+            }
+        }
+
+        if let Some(receiver) = self.update_download.take() {
+            match receiver.try_recv() {
+                Ok(result) => match result {
+                    Ok(path) => match std::process::Command::new(&path).spawn() {
+                        Ok(_) => {
+                            self.update_status = "Installer launched. IDCam is closing…".into();
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                        Err(error) => {
+                            self.update_status = format!("Could not start installer: {error}");
+                        }
+                    },
+                    Err(error) => {
+                        self.update_status = format!("Update download failed: {error}");
+                    }
+                },
+                Err(TryRecvError::Disconnected) => {
+                    self.update_status = "Update download stopped unexpectedly.".into();
+                }
+                Err(TryRecvError::Empty) => self.update_download = Some(receiver),
+            }
+        }
+    }
+
     fn restart_stream_for_quality(&mut self) {
         if let Some(job) = &self.camera_start {
             self.restart_pending = true;
